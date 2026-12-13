@@ -1,9 +1,12 @@
-/* Polisplugg – innehåll termin 1, delkurs 2 (Grundläggande juridik, 15 hp).
+/* Polisplugg – innehåll termin 1 (PO111B Grunder i polisiärt arbete, 30 hp). Delkurs 2 sedan okt 2026, delkurs 1, 3 och 4 sedan dec 2026.
    Lägg nya rader SIST i varje lista: id byggs av radens plats, så omflyttning nollställer framsteg. */
 window.PP_AREAS={
-  g:{n:"Juridikens grunder",hp:"3 hp",t:"Tenta 1"},
-  s:{n:"Straffrätt",hp:"7 hp",t:"Tenta 2"},
-  p:{n:"Polisiär juridik",hp:"5 hp",t:"Tenta 3"}
+  i:{n:"Polisens uppdrag",hp:"3 hp",t:"Delkurs 1"},
+  g:{n:"Juridikens grunder",hp:"3 hp",t:"Delkurs 2 · tenta 1"},
+  s:{n:"Straffrätt",hp:"7 hp",t:"Delkurs 2 · tenta 2"},
+  p:{n:"Polisiär juridik",hp:"5 hp",t:"Delkurs 2 · tenta 3"},
+  b:{n:"Brottsförebyggande",hp:"6 hp",t:"Delkurs 3"},
+  t:{n:"Tjänstefärdighet",hp:"6 hp",t:"Delkurs 4"}
 };
 
 /* [område, begrepp, förklaring, lagrum] */
@@ -100,7 +103,59 @@ window.PP_CARDS=[
 ["p","23 § polislagen","Särskilda befogenheter vid risk för allvarligt brott: söka efter vapen, spärra av, utrymma och visitera.","PL 23 §"],
 ["p","LOB och bostad","LOB får inte användas mot den som påträffas i en bostad där hen eller någon annan bor.","LOB 1 §"],
 ["p","LOB eller polislagen?","Om båda lagarna går att använda på ett omhändertagande gäller LOB.","LOB 9 §"],
-["p","Polisens skjutvapen","Skjutvapenanvändning regleras sedan 2025 i en särskild lag, inte i 10 § polislagen.","PL 10 §"]
+["p","Polisens skjutvapen","Skjutvapenanvändning regleras sedan 2025 i en särskild lag, inte i 10 § polislagen.","PL 10 §"],
+/* --- tillagt 2026-12-13: delkurs 1, 3 och 4 --- */
+["i", "Polismyndigheten", "En sammanhållen myndighet sedan 1 januari 2015. Ersatte Rikspolisstyrelsen och de 21 länspolismyndigheterna.", ""],
+["i", "Polisregionerna", "Sju regioner: Nord, Mitt, Bergslagen, Stockholm, Öst, Väst och Syd.", ""],
+["i", "Lokalpolisområde", "Den lokala nivån i organisationen. Därifrån utgår det mesta av det dagliga polisarbetet.", ""],
+["i", "Rikspolischefen", "Leder Polismyndigheten och utses av regeringen.", ""],
+["i", "Regleringsbrev", "Regeringens årliga styrdokument till myndigheten med mål, uppdrag och pengar.", ""],
+["i", "Säkerhetspolisen", "Egen myndighet sedan 2015, skild från Polismyndigheten.", ""],
+["i", "Polisens ändamål", "Upprätthålla allmän ordning och säkerhet och ge allmänheten skydd och annan hjälp.", "PL 1 §"],
+["i", "Polisens fem uppgifter", "Förebygga brott, övervaka ordningen och ingripa, utreda brott, hjälpa allmänheten och sköta uppgifter enligt särskilda regler.", "PL 2 §"],
+["i", "Den statliga värdegrunden", "Sex principer: demokrati, legalitet, objektivitet, fri åsiktsbildning, respekt samt effektivitet och service.", ""],
+["i", "Myndighetsutövning", "Beslut eller åtgärder med stöd av lag som är bindande för den enskilde, till exempel ett omhändertagande.", ""],
+["i", "Tjänstefel", "Att vid myndighetsutövning åsidosätta vad som gäller för uppgiften, uppsåtligen eller av oaktsamhet.", "BrB 20 kap. 1 §"],
+["i", "Föredömlighet", "Polisen förväntas uppträda så att allmänhetens förtroende består, i tjänsten och utanför.", ""],
+["i", "Särskilda utredningar", "Avdelning som utreder brottsmisstankar mot poliser. Åklagare kommer från Särskilda åklagarkammaren.", ""],
+["i", "Behovsprincipen", "Polisen ingriper bara när det behövs för att lösa uppgiften.", "PL 8 §"],
+["i", "Minsta ingreppets princip", "Välj det mildaste medel som räcker. Tvång bara i den form och omfattning som behövs.", "PL 8 §"],
+["b", "Rutinaktivitetsteorin", "Brott sker när en motiverad gärningsperson och ett lämpligt objekt möts där en kapabel väktare saknas.", ""],
+["b", "Problemanalystriangeln", "Gärningsperson, offer eller objekt och plats. Varje sida har någon som kan kontrollera den.", ""],
+["b", "SARA-modellen", "Scanning, Analysis, Response, Assessment: kartlägga, analysera, åtgärda och följa upp.", ""],
+["b", "Problemorienterat polisarbete", "Polisen arbetar mot återkommande problem i stället för att bara svara på enskilda händelser. Herman Goldstein.", ""],
+["b", "Situationell prevention", "Göra brott svårare, mer riskabelt eller mindre lönsamt i den konkreta situationen.", ""],
+["b", "Social prevention", "Minska människors benägenhet att begå brott, till exempel genom bättre uppväxtvillkor.", ""],
+["b", "Primär, sekundär, tertiär prevention", "Riktad mot alla, mot riskgrupper och mot dem som redan begått brott.", ""],
+["b", "Hot spots", "En liten andel platser står för en stor andel av brotten. Insatser koncentreras dit.", ""],
+["b", "Förskjutning", "Brottet flyttar till en annan plats, tid eller metod efter en åtgärd. Oftast mindre än befarat.", ""],
+["b", "Spridning av vinster", "Åtgärden minskar brotten även utanför det område den riktades mot.", ""],
+["b", "Kollektiv förmåga", "Grannars tillit och vilja att ingripa för det gemensamma. Lägre förmåga hänger ihop med mer brott och otrygghet.", ""],
+["b", "Fokuserat avskräckande", "Tydliga budskap och insatser mot en liten grupp högaktiva, kombinerat med stöd för att lämna brott.", ""],
+["b", "Mörkertal", "Brott som aldrig anmäls eller upptäcks.", ""],
+["b", "NTU", "Nationella trygghetsundersökningen. Brås årliga enkät om utsatthet, otrygghet och förtroende.", ""],
+["b", "Kronisk kriminalitet", "En liten grupp personer står för en stor andel av brotten.", ""],
+["b", "Utsatt område", "Polisens benämning på område där kriminella påverkar lokalsamhället. Nivåerna är utsatt område, riskområde och särskilt utsatt område.", ""],
+["b", "Medborgarlöfte", "Polisens och kommunens gemensamma, lokala löfte om åtgärder mot ett prioriterat problem.", ""],
+["b", "Situational Action Theory", "Wikström: brott är ett moraliskt handlande som uppstår när en benägen person möter en miljö som lockar till brott.", ""],
+["b", "Broken windows", "Synlig oordning signalerar att ingen bryr sig och kan dra till sig mer brott. Wilson och Kelling.", ""],
+["t", "Vapnet är alltid laddat", "Behandla varje vapen som laddat, även när du själv just kontrollerat det.", ""],
+["t", "Pipans riktning", "Rikta aldrig pipan mot något du inte är beredd att skjuta.", ""],
+["t", "Fingret", "Håll fingret utanför varbygeln tills du har beslutat att skjuta.", ""],
+["t", "Målet och bakom", "Var säker på vad du siktar på och vad som finns bakom.", ""],
+["t", "Stressreaktioner", "Tunnelseende, sämre hörsel, sämre finmotorik och förvrängd tidsuppfattning.", ""],
+["t", "Taktisk andning", "Lugn, räknad andning för att sänka stresspåslaget före och efter en händelse.", ""],
+["t", "De-eskalering", "Sänka konfliktnivån med kommunikation, avstånd och tid.", ""],
+["t", "Avstånd", "Avstånd ger tid att reagera och fler handlingsalternativ.", ""],
+["t", "Positionell asfyxi", "Risk för andningssvikt när någon hålls i magläge med tryck mot ryggen. Bryt magläget snabbt och övervaka andningen.", ""],
+["t", "Rättssäker dokumentation", "Korrekt, objektiv och begriplig text som håller i en rättsprocess.", ""],
+["t", "Iakttagelse före slutsats", "Skriv vad du såg och hörde, till exempel att personen sluddrade, inte bara att hen var full.", ""],
+["t", "Ordagrant citat", "Viktiga uttalanden skrivs med personens egna ord inom citattecken.", ""],
+["t", "Klarspråk", "Språket i offentlig verksamhet ska vara vårdat, enkelt och begripligt.", "Språklagen 11 §"],
+["t", "Maktordning", "System som ger grupper olika makt, till exempel kön, klass och etnicitet.", ""],
+["t", "Intersektionalitet", "Hur olika maktordningar samverkar och förstärker varandra.", ""],
+["t", "Etnisk profilering", "Att välja ut någon för en åtgärd på grund av utseende eller etnicitet utan objektiv grund.", "RF 1 kap. 9 §"],
+["t", "Strukturell diskriminering", "Diskriminering som följer av regler, rutiner och normer snarare än enskildas avsikt.", ""]
 ];
 
 /* [område, fråga, [rätt svar först, tre fel], förklaring] */
@@ -159,7 +214,30 @@ window.PP_QUIZ=[
 ["p","Vad ger 21 § polislagen rätt till?",["Tillträde till plats där någon kan antas vara död, medvetslös eller hjälplös","Att gripa en misstänkt i bostaden","Att ta egendom i beslag","Att avlysa ett område"],"Den används till exempel när en äldre person inte hörts av på länge."],
 ["p","Vad ska en polis göra enligt 15 § polislagen efter ett omhändertagande?",["Tala om skälet för personen och anmäla åtgärden till sin förman","Kontakta åklagare inom en timme","Skriva ut ett bötesföreläggande","Alltid tillkalla läkare"],"Förmannen prövar omedelbart om omhändertagandet ska bestå."],
 ["p","Från vilken ålder får man inneha springkniv?",["21 år","18 år","15 år","20 år"],"Knivlagen 1 §."],
-["p","Var regleras polisens användning av skjutvapen sedan 2025?",["I en särskild lag","I 10 § polislagen","I 8 § polislagen","I ordningslagen"],"10 § polislagen hänvisar numera till en egen lag för skjutvapen."]
+["p","Var regleras polisens användning av skjutvapen sedan 2025?",["I en särskild lag","I 10 § polislagen","I 8 § polislagen","I ordningslagen"],"10 § polislagen hänvisar numera till en egen lag för skjutvapen."],
+/* --- tillagt 2026-12-13: delkurs 1, 3 och 4 --- */
+["i", "När blev polisen en sammanhållen myndighet?", ["2015", "1965", "1999", "2010"], "Polismyndigheten bildades 1 januari 2015."],
+["i", "Hur många polisregioner finns det?", ["Sju", "Fem", "Tolv", "21"], "Nord, Mitt, Bergslagen, Stockholm, Öst, Väst och Syd."],
+["i", "Vem styr Polismyndigheten?", ["Regeringen", "JO", "Justitiekanslern", "Högsta domstolen"], "Regeringen styr genom förordningar och regleringsbrev. Riksdagen stiftar lagarna."],
+["i", "Vilken av dessa ingår i den statliga värdegrunden?", ["Objektivitet", "Sekretess", "Lönsamhet", "Lojalitet mot regeringen"], "Demokrati, legalitet, objektivitet, fri åsiktsbildning, respekt samt effektivitet och service."],
+["i", "Vilket brott gäller den som vid myndighetsutövning åsidosätter vad som gäller för uppgiften?", ["Tjänstefel", "Olaga tvång", "Övergrepp i rättssak", "Missbruk av urkund"], "BrB 20 kap. 1 §."],
+["i", "Vem utreder brottsmisstankar mot poliser?", ["Särskilda utredningar", "Säkerhetspolisen", "JO", "Polisens lokala utredare"], "Avdelningen för särskilda utredningar, med åklagare från Särskilda åklagarkammaren."],
+["i", "Vilken paragraf i polislagen räknar upp polisens uppgifter?", ["2 §", "8 §", "10 §", "13 §"], "1 § anger ändamålet och 2 § uppgifterna."],
+["b", "Vilka tre faktorer ingår i rutinaktivitetsteorin?", ["Motiverad gärningsperson, lämpligt objekt, frånvaro av kapabel väktare", "Fattigdom, arbetslöshet, alkohol", "Uppsåt, gärning, följd", "Plats, tid, vapen"], "Cohen och Felson. Ta bort en faktor så uteblir brottet."],
+["b", "I vilken ordning arbetar man enligt SARA?", ["Kartlägga, analysera, åtgärda, följa upp", "Analysera, åtgärda, kartlägga, följa upp", "Åtgärda, följa upp, analysera, kartlägga", "Kartlägga, åtgärda, analysera, följa upp"], "Scanning, Analysis, Response, Assessment."],
+["b", "Vilket är ett exempel på situationell prevention?", ["Belysning och låsbara cykelställ vid en station", "Föräldrastödsprogram", "Fler fritidsgårdar", "Skärpta straff"], "Situationell prevention ändrar själva tillfället till brott."],
+["b", "Varför är anmälningsstatistik ett osäkert mått på brottsligheten?", ["Den påverkas av anmälningsbenägenhet och polisens prioriteringar", "Den räknar bara grova brott", "Den görs bara vart tionde år", "Den omfattar bara Stockholm"], "Mörkertalet varierar mellan brottstyper och över tid."],
+["b", "Vad mäter NTU?", ["Utsatthet, otrygghet och förtroende enligt befolkningens egna svar", "Antalet lagförda personer", "Antalet poliser per invånare", "Beläggningen på anstalter"], "NTU är en enkätundersökning från Brå."],
+["b", "Vilken nivå är allvarligast i polisens indelning av utsatta områden?", ["Särskilt utsatt område", "Riskområde", "Utsatt område", "Prioriterat område"], "Utsatt, riskområde, särskilt utsatt, i stigande allvar."],
+["b", "Mot vilka riktar sig tertiär prevention?", ["Personer som redan begått brott", "Hela befolkningen", "Riskgrupper som ännu inte begått brott", "Platser med mycket brott"], "Primär riktas mot alla, sekundär mot riskgrupper, tertiär mot dem som redan begått brott."],
+["b", "Vad betyder spridning av vinster?", ["Effekten når även områden utanför insatsen", "Brotten flyttar till grannområdet", "Insatsen kostar mindre än väntat", "Fler brott anmäls efter insatsen"], "Motsatsen till förskjutning."],
+["t", "Vilken är grundregeln för vapenhantering?", ["Behandla alltid vapnet som laddat", "Kontrollera vapnet en gång, sedan räcker det", "Säkra vapnet och lita på säkringen", "Rikta mot marken bara på skjutbanan"], "Regeln gäller även ett vapen du själv just kontrollerat."],
+["t", "Var ska fingret vara innan du beslutat att skjuta?", ["Utanför varbygeln", "På avtryckaren med lätt tryck", "Inne i varbygeln", "Det spelar ingen roll om vapnet är säkrat"], "Ofrivilliga avfyringar sker ofta när fingret ligger på avtryckaren under stress."],
+["t", "Vilken är en vanlig reaktion vid kraftig stress?", ["Tunnelseende", "Bättre finmotorik", "Skarpare hörsel", "Lägre puls"], "Stress smalnar av synfältet och försämrar finmotoriken."],
+["t", "Vilken är den största risken när någon hålls i magläge med tryck mot ryggen?", ["Andningssvikt", "Benbrott i armen", "Nedkylning", "Hjärnskakning"], "Positionell asfyxi. Bryt magläget så fort det går."],
+["t", "Vilken formulering passar bäst i en anmälan?", ["Personen sluddrade och luktade alkohol", "Personen var full", "Personen verkade vara alkoholist", "Typiskt fyllo"], "Beskriv iakttagelser, inte bara slutsatser eller värderingar."],
+["t", "Var finns kravet på vårdat, enkelt och begripligt språk i offentlig verksamhet?", ["Språklagen 11 §", "Polislagen 8 §", "BrB 20 kap.", "RF 2 kap."], "Klarspråkskravet gäller även polisens texter."],
+["t", "Vad beskriver intersektionalitet?", ["Hur olika maktordningar samverkar", "Polisens indelning i regioner", "En metod för taktisk kommunikation", "En typ av prevention"], "Till exempel hur kön, klass och etnicitet tillsammans påverkar ett möte."]
 ];
 
 /* typfall: [område, scenario, [rätt först], förklaring] */
@@ -194,7 +272,17 @@ window.PP_CASES=[
 ["p","En okänd man stämmer med signalementet i en efterlysning. Han vägrar säga vad han heter.",["Omhändertagande för identifiering enligt 14 § PL","Omhändertagande enligt 13 § PL","Avvisande enligt 13 a § PL","Skyddsvisitation enligt 19 § PL"],"Okänd person som kan antas vara efterlyst och som vägrar uppge identitet."],
 ["p","En ljus sommarkväll cyklar en man utan lyse på en tom cykelbana. Polisen nöjer sig med ett påpekande.",["Rapporteftergift enligt 9 § PL","Tjänstefel","Brott mot rapporteringsskyldigheten","Åtalsunderlåtelse"],"Obetydligt brott som uppenbart bara skulle ge böter."],
 ["p","En 14-åring har omhändertagits enligt 13 § polislagen. Får hen sättas i arrest?",["Nej, den som är under 15 får inte tas i förvar","Ja, i högst sex timmar","Ja, om vårdnadshavare godkänner","Ja, om hen är våldsam"],"PL 17 §."],
-["p","En man klättrar över avspärrningsbandet vid en brottsplats och vägrar gå därifrån.",["Avvisa eller avlägsna enligt 13 a § PL","Omhänderta enligt 14 § PL","Omhänderta enligt LOB","Rapporteftergift"],"13 a § gäller den som försöker ta sig in i eller vägrar lämna ett avspärrat område."]
+["p","En man klättrar över avspärrningsbandet vid en brottsplats och vägrar gå därifrån.",["Avvisa eller avlägsna enligt 13 a § PL","Omhänderta enligt 14 § PL","Omhänderta enligt LOB","Rapporteftergift"],"13 a § gäller den som försöker ta sig in i eller vägrar lämna ett avspärrat område."],
+/* --- tillagt 2026-12-13: delkurs 1, 3 och 4 --- */
+["i", "En kvinna stannar en polispatrull och frågar vägen till akuten.", ["Uppgiften att lämna allmänheten upplysningar och hjälp", "Uppgiften att utreda brott", "Uppgiften att förebygga brott", "Polisen har ingen uppgift här"], "PL 2 § 4 p."],
+["i", "Polisen patrullerar synligt utanför en nattklubb mellan 01 och 03 för att förhindra bråk.", ["Förebygga brott och övervaka ordningen", "Utreda brott", "Särskilda uppgifter enligt annan lag", "Ge allmänheten upplysningar"], "PL 2 § 1–2 p."],
+["b", "Cykelstölderna vid stationen ökar. Kartläggningen visar att de flesta sker vid ett mörkt ställ där man inte kan låsa ramen.", ["Byt till ställ där ramen kan låsas och sätt upp belysning", "Föreläs om stöld i skolorna", "Kräv hårdare straff för stöld", "Öppna en fritidsgård"], "En situationell åtgärd riktad mot just tillfället som analysen pekade ut."],
+["b", "Efter kameror i en gångtunnel minskar rånen där men ökar i tunneln bredvid.", ["Förskjutning", "Spridning av vinster", "Mörkertal", "Kollektiv förmåga"], "Brottet har flyttat till en annan plats."],
+["b", "En insats mot bostadsinbrott i ett område minskar också inbrotten i grannområdet.", ["Spridning av vinster", "Förskjutning", "Tertiär prevention", "Broken windows"], "Effekten sprider sig utanför insatsområdet."],
+["b", "Polisen sätter in extra patruller mot ett problem utan att ha analyserat det och vet efteråt inte om insatsen hjälpte.", ["Analys och uppföljning har hoppats över", "Insatsen var för liten", "Fel region ansvarade", "Det var social prevention"], "SARA kräver analys före åtgärd och uppföljning efteråt."],
+["t", "En man ligger i magläge med två poliser över ryggen och säger att han inte får luft.", ["Lätta trycket, få honom i sido- eller sittande läge och övervaka andningen", "Håll kvar tills han slutar göra motstånd", "Vänta på förstärkning innan något ändras", "Öka trycket för att avsluta snabbt"], "Risk för positionell asfyxi."],
+["t", "Du skriver en anmälan efter ett bråk. Vilken formulering är bäst?", ["Målsäganden blödde ovanför vänster ögonbryn och sa: ”Han slog mig med flaskan.”", "Målsäganden blev misshandlad med en flaska.", "Ett vanligt krogbråk.", "Gärningspersonen verkade aggressiv av sig."], "Konkreta iakttagelser och ordagrant citat."],
+["t", "En upprörd man skriker åt dig på några meters avstånd. Han har inget vapen.", ["Håll avstånd, tala lugnt och låt honom prata till punkt", "Gå direkt fram och ta tag i honom", "Vänd dig bort och ignorera honom", "Höj rösten för att ta kontroll"], "De-eskalering: avstånd, tid och kommunikation först."]
 ];
 
 /* sant/falskt: [område, påstående, sant?, förklaring] */
@@ -261,7 +349,27 @@ window.PP_TF=[
 ["p","En ordningsvakt får omhänderta berusade enligt LOB.",1,"LOB 10 §. Personen ska lämnas över till polis."],
 ["p","Om både LOB och polislagen går att använda gäller polislagen.",0,"LOB går före, LOB 9 §."],
 ["p","21 § polislagen kan användas för att gå in till någon som befaras ligga hjälplös.",1,""],
-["p","Knivlagen gäller även inom skolområden.",1,"Knivlagen 1 §."]
+["p","Knivlagen gäller även inom skolområden.",1,"Knivlagen 1 §."],
+/* --- tillagt 2026-12-13: delkurs 1, 3 och 4 --- */
+["i", "Säkerhetspolisen är en del av Polismyndigheten.", 0, "Egen myndighet sedan 2015."],
+["i", "Polismyndigheten har sju polisregioner.", 1, ""],
+["i", "Riksdagen utser rikspolischefen.", 0, "Regeringen utser rikspolischefen."],
+["i", "Polisen behöver lagstöd för att ingripa mot den enskilde.", 1, "Legalitetsprincipen, RF 1 kap. 1 §."],
+["i", "Kraven på föredömlighet gäller bara under arbetstid.", 0, "Uppträdande utanför tjänsten kan också skada förtroendet."],
+["i", "Tjänstefel förutsätter att gärningen sker vid myndighetsutövning.", 1, "BrB 20 kap. 1 §."],
+["b", "En liten andel platser står för en stor andel av brotten.", 1, "Grunden för hot spots-arbete."],
+["b", "Antalet anmälda brott visar hur många brott som begås.", 0, "Mörkertalet gör att många brott aldrig syns i statistiken."],
+["b", "Förskjutning gör att en åtgärd nästan alltid bara flyttar brotten.", 0, "Förskjutningen är oftast mindre än befarat och spridning av vinster är vanligt."],
+["b", "Situationell prevention handlar om gärningspersonens uppväxt.", 0, "Det är social prevention. Situationell prevention ändrar tillfället."],
+["b", "NTU bygger på enkätsvar från befolkningen.", 1, ""],
+["b", "SARA står för scanning, analysis, response och assessment.", 1, ""],
+["b", "Tertiär prevention riktar sig mot hela befolkningen.", 0, "Den riktar sig mot dem som redan begått brott."],
+["t", "Ett vapen som du själv just kontrollerat får behandlas som oladdat.", 0, "Alla vapen behandlas alltid som laddade."],
+["t", "Kraftig stress försämrar ofta finmotoriken.", 1, ""],
+["t", "Magläge med tryck mot ryggen kan leda till andningssvikt.", 1, "Positionell asfyxi."],
+["t", "I en anmälan räcker det att skriva att personen var berusad.", 0, "Beskriv iakttagelserna som ligger bakom bedömningen."],
+["t", "Språket i offentlig verksamhet ska vara vårdat, enkelt och begripligt.", 1, "Språklagen 11 §."],
+["t", "Etnisk profilering strider mot objektivitetsprincipen.", 1, "RF 1 kap. 9 §."]
 ];
 
 /* Lagrum för rader som inte nämner paragrafen i texten. Nyckel = id (c/q/f/t + radnummer från 0). */
@@ -278,4 +386,35 @@ t9:"PL 1 §",t10:"RF 2 kap. 20 §",t12:"BrB 23 kap. 1 §",t13:"BrB 24 kap. 1 §"
 t17:"BrB 1 kap. 2 §",t18:"BrB 23 kap. 4 §",t19:"BrB 24 kap. 1 §",t20:"BrB 3 kap. 5 §",t21:"RB 20 kap.",t22:"BrB 1 kap. 2 §",
 t26:"PL 9 §",t28:"Knivlagen 1 §",t34:"RF 8 kap.",t35:"RF 13 kap.",t38:"RF 11 kap.",t41:"RF 8 kap.",t42:"BrB 1 kap. 6 §",
 t43:"BrB 8 kap. 7 §",t45:"BrB 4 kap. 6 §",t47:"BrB 3 kap. 5 §",t49:"BrB 4 kap. 6 §",t54:"Knivlagen 1 §",t55:"PL 10 §"
+};
+
+/* Terminsöversikt enligt kursplanen PO111B, giltig från 2026-08-31. Veckoplanens id får inte ändras: avbockningar sparas under dem. */
+window.PP_TERM={
+  start:"2027-01-18",
+  vg:"VG på hela kursen kräver VG på delkurs 2 och 3 och godkänt på allt annat. På delkurs 2 krävs VG på tenta 2 (straffrätt) och tenta 3 (polisrätt). På delkurs 3 krävs VG på gruppuppgiften.",
+  parts:[
+    {a:["i"],n:"Delkurs 1. Introduktion till polisiärt arbete",hp:"3 hp",g:"U/G",
+     goals:["Redogöra för polisens uppdrag, organisation och styrning","Diskutera förväntningarna på polisen som organisation och på den enskilda polisen"],
+     exam:["Grupparbete som redovisas muntligt, bedöms individuellt"],
+     lit:["Finstad m.fl. (2023) Polis – vad är det?","Munck & Sverne Arvill (2025) Polislagen: en kommentar"]},
+    {a:["g","s","p"],n:"Delkurs 2. Grundläggande juridik för polisiärt arbete",hp:"15 hp",g:"U/G/VG",
+     goals:["Rättssystemet, rättskällor och juridisk metod","Rättsområdena och formell rättssäkerhet","Mänskliga fri- och rättigheter","Straffprocess, påföljder och straffmätning","Identifiera brott och lösa straffrättsliga frågor","Polislagen och annan ordningslagstiftning, och att tillämpa den"],
+     exam:["Tenta 1: juridikens grunder, 3 hp","Tenta 2: straffrätt, 7 hp (VG-grundande)","Tenta 3: polisiär juridik, 5 hp (VG-grundande)","Praktiska ingripandeövningar är obligatoriska"],
+     lit:["Zetterström (2026) Juridiken och dess arbetssätt","Zetterström & Lind (2024) Offentlig rätt","Dahlström m.fl. (2025) Brott och påföljder, 9 uppl.","Munck & Sverne Arvill (2025) Polislagen: en kommentar","Sverne Arvill & Arvill (2023) Omhändertagande av berusade enligt LOB"]},
+    {a:["b"],n:"Delkurs 3. Polisens brottsförebyggande uppdrag",hp:"6 hp",g:"U/G/VG",
+     goals:["Brottslighetens och otrygghetens omfattning, utveckling och konsekvenser","Förklaringsmodeller till brott och otrygghet","Kartlägga och analysera problem, föreslå åtgärder och planera uppföljning"],
+     exam:["Muntlig redogörelse om brottsmönster och förklaringsmodeller, 1,5 hp","Skriftlig gruppuppgift med muntlig redovisning, 4,5 hp (VG-grundande)"],
+     lit:["Lindström & Sempert (2025) Kriminologi och poliskunskap","Wikström (2006) Att handla utan kunskap","Wikström (2011) Begreppet brottsförebyggande arbete","Brå (2016) Samverkan i lokalt brottsförebyggande arbete","Brå (2014) Brottsförebyggande polisarbete i hot spots"]},
+    {a:["t"],n:"Delkurs 4. Polisiär tjänstefärdighet – grunder",hp:"6 hp",g:"U/G",
+     goals:["Taktisk förklaringsmodell, taktisk kommunikation och bemötande","Självförsvar, ingripandetekniker och skaderisker","Säkerhetsregler vid vapenhantering","Yrkesutövning, makt och maktordning","Livräddning i vatten","Rättssäker dokumentation och polisiärt skrivande"],
+     exam:["Skriftlig tenta i taktik, 1 hp","Praktiska prov: självförsvar och ingripande 1 hp, vapenhantering 1 hp","Seminarier och individuell inlämning om makt, 1 hp","Livräddning i vatten, 0 hp","Skriftlig dokumentationsuppgift, 2 hp"],
+     lit:["Westerlund m.fl. (2018) Polisens vapenanvändning","Thiblin (2011) Dödsfall vid polisingripande","Gillberg (2018) Jag har aldrig märkt att kön har haft någon betydelse","Ask (2025) Skrivande polis","Bie (2009) Reflektionshandboken"]}
+  ],
+  weeks:[
+    {id:"v0",d:"14–20 dec",n:"Juridisk metod och rättskällor",todo:["Läs Zetterström, Juridiken och dess arbetssätt","Läs RF 1 och 2 kap. på lagen.nu","Kör Juridikens grunder i appen"]},
+    {id:"v1",d:"21–27 dec",n:"Polislagen och polisens uppdrag",todo:["Läs hela polislagen, särskilt 1, 2, 8, 10 och 13 §§","Läs Polis – vad är det?","Kör Polisens uppdrag och Polisiär juridik i appen"]},
+    {id:"v2",d:"28 dec–3 jan",n:"Straffrättens allmänna del",todo:["Läs BrB 1, 23 och 24 kap.","Uppsåt och oaktsamhet i Brott och påföljder","Kör Straffrätt i appen"]},
+    {id:"v3",d:"4–10 jan",n:"De vanligaste brotten",todo:["Läs BrB 3, 4, 8, 9, 12 och 17 kap.","Gör typfallen i appen tills du klarar dem"]},
+    {id:"v4",d:"11–17 jan",n:"Ordningslagstiftning och brottsförebyggande",todo:["Läs LOB, ordningslagen och knivlagen","Läs Wikström 2006 och 2011 (gratis)","Kör Brottsförebyggande och Tjänstefärdighet i appen"]}
+  ]
 };

@@ -17,9 +17,11 @@ function newCode(){
   const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",b=new Uint8Array(20);crypto.getRandomValues(b);
   let s="";b.forEach((v,i)=>{s+=abc[v%32];if(i%4===3&&i<19)s+="-"});return "PLUGG-"+s;
 }
-let store={res:{},log:[],areas:["g","s","p"],code:""};
-try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s)store=Object.assign(store,s)}catch(e){}
+let store={res:{},log:[],areas:Object.keys(AREAS),code:""},fresh=true;
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){store=Object.assign(store,s);fresh=false}}catch(e){}
 if(!store.code)store.code=newCode();
+/* nya områden slås på automatiskt en gång, sedan bestämmer användaren */
+{const kn=fresh?Object.keys(AREAS):(store.known||["g","s","p"]);Object.keys(AREAS).forEach(k=>{if(!kn.includes(k)&&!store.areas.includes(k))store.areas.push(k)});store.known=Object.keys(AREAS);store.areas=store.areas.filter(k=>AREAS[k])}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
 save();
 
@@ -35,7 +37,7 @@ function streak(){
 function mark(id,ok){const r=store.res[id]||{r:0,w:0};if(ok)r.r++;else r.w++;r.l=ok?1:0;r.t=Date.now();store.res[id]=r}
 function last(id){const r=store.res[id];return r?r.l:undefined}
 function merge(a,b){
-  const out={res:Object.assign({},a.res),log:[],areas:a.areas,code:a.code};
+  const out={res:Object.assign({},a.res),log:[],areas:a.areas,known:a.known,code:a.code};
   for(const id in (b.res||{})){const x=out.res[id],y=b.res[id];if(!x||(y.t||0)>(x.t||0))out.res[id]=y}
   const seen=new Set();
   [].concat(a.log||[],b.log||[]).forEach(l=>{const k=l.t+"|"+l.m;if(!seen.has(k)){seen.add(k);out.log.push(l)}});
@@ -105,10 +107,14 @@ function home(){
     return `<div class="row"><span><b>${AREAS[k].n}</b> <span class="muted">· ${AREAS[k].t.toLowerCase()}</span></span><span class="n">${done} av ${items.length}</span><div class="bar"><div style="width:${100*done/items.length}%"></div></div></div>`}).join("");
   app.innerHTML=`
   <section class="intro">
-    <span class="eyebrow">Termin 1 · Grundläggande juridik · 15 hp</span>
+    <span class="eyebrow">Termin 1 · Grunder i polisiärt arbete · 30 hp</span>
     <h1>Vad vill du nöta idag?</h1>
-    <p class="muted">Välj vilka tentor du övar inför. Det du svarar fel på kommer tillbaka först nästa runda.</p>
+    <p class="muted">Välj vilka delar du övar på. Det du svarar fel på kommer tillbaka först nästa runda.</p>
     <div class="chips" role="group" aria-label="Områden">${chips}</div>
+  </section>
+  <section class="synccard" aria-label="Terminen">
+    <p><b>${termHead()}</b> <span class="muted">Delkurser, tentor, VG-krav, litteratur och veckoplanen fram till start.</span></p>
+    <button class="btn" type="button" data-act="term">Öppna terminsöversikten</button>
   </section>
   <section class="synccard" aria-label="Synk">
     <p><b>Plugga på flera enheter?</b> <span class="muted">Skriv in din synkkod på datorn och mobilen så följer framstegen med.</span></p>
@@ -123,7 +129,7 @@ function home(){
   </section>
   <section class="prog" aria-label="Framsteg">
     <div class="sec-head"><h2>Så långt har du kommit</h2><button class="link" type="button" data-act="stats">Historik och synk</button></div>${rows}</section>
-  <p class="note">Innehållet bygger på lärandemålen i kursplanen för PO111B och stämdes av mot lagtext den 11 oktober 2026. Paragraflänkarna öppnar lagen på lagen.nu. Lagar ändras, så läs själva paragrafen om något verkar fel.</p>`;
+  <p class="note">Innehållet bygger på lärandemålen i kursplanen för PO111B. Juridiken i delkurs 2 stämdes av mot lagtext den 11 oktober 2026. Delkurs 1, 3 och 4 lades till den 13 december 2026 utifrån kursplanen och är inte avstämda mot kurslitteraturen, så lita på böckerna och lärarna om något skiljer sig. Paragraflänkarna öppnar lagen på lagen.nu. Lagar ändras, så läs själva paragrafen om något verkar fel.</p>`;
 }
 
 /* ---------- flashcards ---------- */
@@ -259,7 +265,7 @@ function empty(){app.innerHTML=`<div class="stage"><h2>Välj minst ett område</
 /* ---------- historik och synk ---------- */
 function stats(){
   clear();view="stats";meters();
-  let r=0,w=0;for(const id in store.res){r+=store.res[id].r||0;w+=store.res[id].w||0}
+  let r=0,w=0;for(const id in store.res){if(!byId[id])continue;r+=store.res[id].r||0;w+=store.res[id].w||0}
   const acc=r+w?Math.round(100*r/(r+w)):0;
   const days=xpByDay(),cells=[];
   for(let k=13;k>=0;k--){const d=new Date();d.setDate(d.getDate()-k);const x=days[dayKey(d)]||0;
@@ -303,7 +309,36 @@ function stats(){
 }
 
 function syncpage(){stats();const el=document.getElementById("sync-sec");if(el)el.scrollIntoView({block:"start"});const i=document.getElementById("code-in");if(i)i.focus({preventScroll:true})}
-const routes={home,cards,quiz,cases,match,tf,stats,syncpage};
+/* ---------- terminsöversikt ---------- */
+function daysLeft(){const s=new Date(PP_TERM.start+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);return Math.round((s-n)/864e5)}
+function termHead(){const d=daysLeft();return d>1?d+" dagar kvar till kursstart.":d===1?"Kursstart i morgon.":d===0?"Kursstart idag.":"Terminen är igång."}
+function term(){
+  clear();view="term";meters();
+  const wk=PP_TERM.weeks.map(w=>{const on=last(w.id)===1;return `<article class="wk${on?" on":""}"><label><input type="checkbox" data-week="${w.id}"${on?" checked":""}><span><span class="eyebrow">${esc(w.d)}</span><b>${esc(w.n)}</b></span></label><ul>${w.todo.map(t=>`<li>${esc(t)}</li>`).join("")}</ul></article>`}).join("");
+  const parts=PP_TERM.parts.map(p=>{
+    const items=everything.filter(x=>p.a.includes(x.a)),done=items.filter(x=>last(x.id)===1).length;
+    return `<article class="part"><div class="hard-row"><b>${esc(p.n)}</b><span class="count">${p.hp} · ${p.g}</span></div>
+      <div class="bar"><div style="width:${items.length?100*done/items.length:0}%"></div></div><span class="count">${done} av ${items.length} rätt i appen</span>
+      <p class="eyebrow">Lärandemål i korthet</p><ul>${p.goals.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+      <p class="eyebrow">Examination</p><ul>${p.exam.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+      <p class="eyebrow">Litteratur att börja med</p><ul>${p.lit.map(t=>`<li>${esc(t)}</li>`).join("")}</ul>
+      <div class="btnrow one"><button class="btn" type="button" data-only="${p.a.join(",")}">Öva bara på den här delkursen</button></div></article>`}).join("");
+  app.innerHTML=`<div class="stage term">
+    <div class="bar-top"><button class="back" type="button" data-act="home">← Till start</button></div>
+    <span class="eyebrow">PO111B · Malmö universitet · start 18 januari 2027</span>
+    <h1>Termin 1</h1><p class="muted">${termHead()}</p>
+    <div class="fb right"><b>VG-krav</b>${esc(PP_TERM.vg)}</div>
+    <h2>Veckoplan fram till start</h2>
+    <p class="muted">Bocka av när veckan är klar. Avbockningarna synkas mellan dina enheter.</p>
+    <div class="list">${wk}</div>
+    <h2>Delkurserna</h2>
+    <p class="muted">Ordningen följer kursplanens numrering. Schemat på lärplattformen visar i vilken ordning de faktiskt går.</p>
+    <div class="list">${parts}</div>
+    <p class="note">Lagtexten är gratis på lagen.nu. Kontrollera upplagan innan du köper begagnade böcker.</p></div>`;
+  app.querySelectorAll("[data-week]").forEach(c=>c.onchange=()=>{mark(c.dataset.week,c.checked);save();sync();c.closest(".wk").classList.toggle("on",c.checked)});
+  app.querySelectorAll("[data-only]").forEach(b=>b.onclick=()=>{store.areas=b.dataset.only.split(",");save();window.scrollTo(0,0);home()});
+}
+const routes={home,cards,quiz,cases,match,tf,stats,syncpage,term};
 app.addEventListener("click",e=>{
   const a=e.target.closest("[data-act]");if(a){if(a.dataset.act!=="syncpage")window.scrollTo(0,0);routes[a.dataset.act]();return}
   const c=e.target.closest("[data-area]");if(c){const k=c.dataset.area,i=store.areas.indexOf(k);if(i>=0)store.areas.splice(i,1);else store.areas.push(k);save();home()}
