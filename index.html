@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Polisplugg</title>
-<meta name="description" content="Plugga juridiken i polisprogrammets första termin med begreppskort, quiz, typfall och snabbspel.">
+<meta property="og:title" content="Polisplugg">
+<meta property="og:description" content="Gratis pluggapp för första terminen på polisprogrammet.">
+<meta property="og:image" content="/icon-512.png">
+<meta name="description" content="Gratis pluggapp för första terminen på polisprogrammet: begreppskort, quiz, typfall och snabbspel.">
 <meta name="theme-color" content="#0a3a8c">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -156,6 +159,14 @@ main{display:flex;flex-direction:column;gap:28px;padding-top:26px}
 .part .bar div{height:100%;background:var(--blue);border-radius:999px}
 .part .count{font-family:var(--mono)!important;font-size:.78rem!important;color:var(--muted)!important}
 .part .eyebrow{margin:6px 0 0}
+.btnpair{display:flex;gap:8px;flex-wrap:wrap}
+.howto ol,.steps{margin:6px 0 0;padding-left:22px;line-height:1.5;color:var(--muted)}
+.howto ol b{color:var(--ink)}
+.list article.howto{display:block}
+.more summary{cursor:pointer;color:var(--accent-text);font-weight:500;padding:6px 0}
+.more .list{margin-top:8px}
+.welcome h1{margin:0}
+#inv-url{word-break:break-all}
 .hard-row{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
 .hard-row span:last-child{font-family:var(--mono);font-size:.78rem;color:var(--muted);white-space:nowrap}
 @media (max-width:420px){.meters{gap:5px}.meter{padding:5px 7px}.brand{font-size:1.3rem}}

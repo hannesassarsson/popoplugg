@@ -17,9 +17,14 @@ function newCode(){
   const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",b=new Uint8Array(20);crypto.getRandomValues(b);
   let s="";b.forEach((v,i)=>{s+=abc[v%32];if(i%4===3&&i<19)s+="-"});return "PLUGG-"+s;
 }
-let store={res:{},log:[],areas:Object.keys(AREAS),code:""},fresh=true;
+let store={res:{},log:[],areas:Object.keys(AREAS),code:"",name:"",welcomed:false},fresh=true;
 try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s){store=Object.assign(store,s);fresh=false}}catch(e){}
 if(!store.code)store.code=newCode();
+if(!fresh&&store.welcomed===false&&(store.log.length||Object.keys(store.res).length))store.welcomed=true;
+/* inbjudningslänk: ?inbjudan=Namn. Länken bär aldrig någon synkkod. */
+let invitedBy="";
+try{const u=new URL(location.href),v=(u.searchParams.get("inbjudan")||"").trim().slice(0,40);
+  if(v)invitedBy=v;if(u.searchParams.has("inbjudan")){u.searchParams.delete("inbjudan");history.replaceState(null,"",u.pathname+u.search+u.hash)}}catch(e){}
 /* nya områden slås på automatiskt en gång, sedan bestämmer användaren */
 {const kn=fresh?Object.keys(AREAS):(store.known||["g","s","p"]);Object.keys(AREAS).forEach(k=>{if(!kn.includes(k)&&!store.areas.includes(k))store.areas.push(k)});store.known=Object.keys(AREAS);store.areas=store.areas.filter(k=>AREAS[k])}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
@@ -37,7 +42,7 @@ function streak(){
 function mark(id,ok){const r=store.res[id]||{r:0,w:0};if(ok)r.r++;else r.w++;r.l=ok?1:0;r.t=Date.now();store.res[id]=r}
 function last(id){const r=store.res[id];return r?r.l:undefined}
 function merge(a,b){
-  const out={res:Object.assign({},a.res),log:[],areas:a.areas,known:a.known,code:a.code};
+  const out={res:Object.assign({},a.res),log:[],areas:a.areas,known:a.known,code:a.code,name:a.name||b.name||"",welcomed:a.welcomed||(b.log||[]).length>0};
   for(const id in (b.res||{})){const x=out.res[id],y=b.res[id];if(!x||(y.t||0)>(x.t||0))out.res[id]=y}
   const seen=new Set();
   [].concat(a.log||[],b.log||[]).forEach(l=>{const k=l.t+"|"+l.m;if(!seen.has(k)){seen.add(k);out.log.push(l)}});
@@ -61,7 +66,7 @@ function sync(){
     try{
       const remote=await rpc("polisplugg_load",{p_code:store.code});
       if(remote&&typeof remote==="object"){store=merge(store,remote);save()}
-      await rpc("polisplugg_save",{p_code:store.code,p_data:{res:store.res,log:store.log}});
+      await rpc("polisplugg_save",{p_code:store.code,p_data:{res:store.res,log:store.log,name:store.name}});
       const d=new Date();setSync("ok","Synkad "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"));
       meters();return true;
     }catch(e){setSync("err","Ingen kontakt med servern. Framstegen ligger kvar på enheten.");return false}
@@ -108,13 +113,17 @@ function home(){
   app.innerHTML=`
   <section class="intro">
     <span class="eyebrow">Termin 1 · Grunder i polisiärt arbete · 30 hp</span>
-    <h1>Vad vill du nöta idag?</h1>
+    <h1>Vad vill du nöta idag${store.name?", "+esc(store.name):""}?</h1>
     <p class="muted">Välj vilka delar du övar på. Det du svarar fel på kommer tillbaka först nästa runda.</p>
     <div class="chips" role="group" aria-label="Områden">${chips}</div>
   </section>
   <section class="synccard" aria-label="Terminen">
     <p><b>${termHead()}</b> <span class="muted">Delkurser, tentor, VG-krav, litteratur och veckoplanen fram till start.</span></p>
     <button class="btn" type="button" data-act="term">Öppna terminsöversikten</button>
+  </section>
+  <section class="synccard" aria-label="Dela och installera">
+    <p><b>Plugga ihop med kursen?</b> <span class="muted">Skicka en länk till kurskamraterna. Alla får en egen app med egna framsteg.</span></p>
+    <div class="btnpair"><button class="btn primary" type="button" data-act="invite">Bjud in</button>${standalone()?"":`<button class="btn" type="button" data-act="install">Lägg på hemskärmen</button>`}</div>
   </section>
   <section class="synccard" aria-label="Synk">
     <p><b>Plugga på flera enheter?</b> <span class="muted">Skriv in din synkkod på datorn och mobilen så följer framstegen med.</span></p>
@@ -338,13 +347,80 @@ function term(){
   app.querySelectorAll("[data-week]").forEach(c=>c.onchange=()=>{mark(c.dataset.week,c.checked);save();sync();c.closest(".wk").classList.toggle("on",c.checked)});
   app.querySelectorAll("[data-only]").forEach(b=>b.onclick=()=>{store.areas=b.dataset.only.split(",");save();window.scrollTo(0,0);home()});
 }
-const routes={home,cards,quiz,cases,match,tf,stats,syncpage,term};
+/* ---------- välkommen, inbjudan, installera ---------- */
+function standalone(){return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true}
+function platform(){const u=navigator.userAgent;if(/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return "ios";if(/Android/.test(u))return "android";return "desktop"}
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;const b=document.getElementById("native-install");if(b)b.hidden=false});
+function installSteps(){
+  const ios=`<article class="howto"><b>iPhone och iPad</b><ol><li>Öppna sidan i <b>Safari</b>. I andra appar, till exempel Messenger eller Instagram, finns inte valet. Tryck där på menyn och välj att öppna i Safari.</li><li>Tryck på <b>Dela-knappen</b>, rutan med en pil uppåt. Den sitter längst ner eller uppe i adressfältet.</li><li>Scrolla ner och välj <b>Lägg till på hemskärmen</b>.</li><li>Tryck <b>Lägg till</b>. Polisplugg ligger nu bland dina appar.</li></ol></article>`;
+  const and=`<article class="howto"><b>Android</b><ol><li>Öppna sidan i <b>Chrome</b>.</li><li>Tryck på <b>de tre prickarna</b> uppe till höger.</li><li>Välj <b>Lägg till på startskärmen</b> eller <b>Installera app</b>.</li><li>Bekräfta. Ikonen dyker upp bland dina appar.</li></ol></article>`;
+  const pc=`<article class="howto"><b>Dator</b><ol><li>I Chrome eller Edge: klicka på installera-ikonen längst till höger i adressfältet.</li><li>I Safari på Mac: Arkiv, sedan Lägg till i Dock.</li><li>Eller spara sidan som bokmärke.</li></ol></article>`;
+  const p=platform(),order=p==="ios"?[ios,and,pc]:p==="android"?[and,ios,pc]:[pc,ios,and];
+  return `<div class="list">${order[0]}</div><details class="more"><summary>Visa för andra enheter</summary><div class="list">${order.slice(1).join("")}</div></details>`;
+}
+function install(){
+  clear();view="install";meters();
+  app.innerHTML=`<div class="stage">
+    <div class="bar-top"><button class="back" type="button" data-act="home">← Till start</button></div>
+    <h1>Lägg Polisplugg på hemskärmen</h1>
+    <p class="muted">Då öppnas den som en vanlig app, i helskärm och utan adressfält. Det kostar inget och du behöver inte gå via App Store eller Google Play.</p>
+    ${standalone()?`<div class="fb right"><b>Klart</b>Du kör redan Polisplugg från hemskärmen.</div>`:""}
+    <div class="btnrow one"><button class="btn primary" type="button" id="native-install" ${installEvt?"":"hidden"}>Installera nu</button></div>
+    ${installSteps()}
+    <p class="note">Framstegen sparas i appen på enheten och på servern under din synkkod. Om du först pluggat i webbläsaren och sedan installerar på iPhone kan appen starta tom. Gå då till Synk och skriv in koden från webbläsaren.</p></div>`;
+  const b=document.getElementById("native-install");
+  b.onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;b.hidden=true};
+}
+function inviteUrl(){const u=new URL("/",location.origin);if(store.name)u.searchParams.set("inbjudan",store.name);return u.toString()}
+function inviteText(){return (store.name?store.name+" bjuder in dig till":"Häng med och plugga i")+" Polisplugg, en gratis pluggapp för första terminen på polisprogrammet. Öppna länken och lägg appen på hemskärmen:"}
+function invite(){
+  clear();view="invite";meters();
+  const url=inviteUrl();
+  app.innerHTML=`<div class="stage">
+    <div class="bar-top"><button class="back" type="button" data-act="home">← Till start</button></div>
+    <h1>Bjud in kurskamrater</h1>
+    <p class="muted">Alla som öppnar länken får en egen app med egna framsteg och en egen synkkod. Ingen ser vad någon annan har gjort.</p>
+    <form class="codebox" id="name-form"><input id="name-in" maxlength="40" autocomplete="given-name" placeholder="Ditt förnamn (syns i inbjudan)" aria-label="Ditt förnamn" value="${esc(store.name)}"><button class="btn" type="submit">Spara</button></form>
+    <div class="codebox"><code id="inv-url">${esc(url)}</code></div>
+    <div class="btnrow">${navigator.share?`<button class="btn primary" type="button" id="share">Dela länken</button>`:""}<button class="btn${navigator.share?"":" primary"}" type="button" id="copy-inv">Kopiera länken</button></div>
+    <p class="status" id="inv-status"></p>
+    <div class="fb wrong"><b>Dela aldrig din synkkod</b>Synkkoden är din nyckel. Den som har den ser och ändrar dina framsteg. Inbjudningslänken innehåller ingen kod.</div>
+    <h2>Så kommer kompisen igång</h2>
+    <ol class="steps"><li>Öppnar länken.</li><li>Lägger appen på hemskärmen. Instruktionerna visas direkt i appen.</li><li>Börjar plugga. Framstegen sparas automatiskt.</li></ol></div>`;
+  const st=document.getElementById("inv-status");
+  document.getElementById("name-form").onsubmit=e=>{e.preventDefault();store.name=document.getElementById("name-in").value.trim().slice(0,40);save();sync();invite();document.getElementById("inv-status").textContent="Sparat. Länken visar nu ditt namn."};
+  const sh=document.getElementById("share");
+  if(sh)sh.onclick=async()=>{try{await navigator.share({title:"Polisplugg",text:inviteText(),url})}catch(e){}};
+  document.getElementById("copy-inv").onclick=async()=>{
+    try{await navigator.clipboard.writeText(inviteText()+" "+url);st.className="status ok";st.textContent="Kopierad. Klistra in i gruppchatten."}
+    catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById("inv-url"));const s=getSelection();s.removeAllRanges();s.addRange(r);st.textContent="Markerad. Kopiera med Ctrl+C eller håll in."}
+  };
+}
+function welcome(){
+  clear();view="welcome";meters();
+  app.innerHTML=`<div class="stage welcome">
+    ${invitedBy?`<span class="eyebrow">${esc(invitedBy)} har bjudit in dig</span>`:`<span class="eyebrow">Polisprogrammet · Malmö universitet · termin 1</span>`}
+    <h1>Välkommen till Polisplugg</h1>
+    <p class="muted">Gratis pluggapp för första terminen: begreppskort, quiz, typfall och snabbspel för alla fyra delkurserna. Det du svarar fel på kommer tillbaka tills det sitter.</p>
+    <form class="codebox" id="w-name"><input id="w-name-in" maxlength="40" autocomplete="given-name" placeholder="Ditt förnamn (frivilligt)" aria-label="Ditt förnamn"></form>
+    <div class="btnrow one"><button class="btn primary" type="button" id="w-go">Börja plugga</button></div>
+    ${standalone()?"":`<h2>Lägg den på hemskärmen</h2><p class="muted">Då fungerar den som en vanlig app.</p><div class="btnrow one"><button class="btn" type="button" id="native-install" ${installEvt?"":"hidden"}>Installera nu</button></div>${installSteps()}`}
+    <p class="note">Ingen inloggning. Du får en egen synkkod som sparar framstegen. Har du redan pluggat på en annan enhet? <button class="link" type="button" id="w-code">Ange din kod</button></p></div>`;
+  const done=()=>{store.name=document.getElementById("w-name-in").value.trim().slice(0,40)||store.name;store.welcomed=true;save();sync()};
+  document.getElementById("w-name").onsubmit=e=>{e.preventDefault();done();home()};
+  document.getElementById("w-go").onclick=()=>{done();window.scrollTo(0,0);home()};
+  document.getElementById("w-code").onclick=()=>{done();syncpage()};
+  const b=document.getElementById("native-install");
+  if(b)b.onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;b.hidden=true};
+}
+const routes={home,cards,quiz,cases,match,tf,stats,syncpage,term,invite,install,welcome};
 app.addEventListener("click",e=>{
   const a=e.target.closest("[data-act]");if(a){if(a.dataset.act!=="syncpage")window.scrollTo(0,0);routes[a.dataset.act]();return}
   const c=e.target.closest("[data-area]");if(c){const k=c.dataset.area,i=store.areas.indexOf(k);if(i>=0)store.areas.splice(i,1);else store.areas.push(k);save();home()}
 });
 document.getElementById("home-btn").onclick=home;
 document.getElementById("sync-btn").onclick=syncpage;
-home();
+if(store.welcomed)home();else welcome();
 sync().then(()=>{if(view==="home")home();else if(view==="stats")stats()});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(()=>{});
