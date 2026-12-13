@@ -159,6 +159,13 @@ main{display:flex;flex-direction:column;gap:28px;padding-top:26px}
 .part .bar div{height:100%;background:var(--blue);border-radius:999px}
 .part .count{font-family:var(--mono)!important;font-size:.78rem!important;color:var(--muted)!important}
 .part .eyebrow{margin:6px 0 0}
+.authform{display:flex;flex-direction:column;gap:12px}
+.authform label{display:flex;flex-direction:column;gap:6px;font-weight:500}
+.authform input{font:inherit;font-size:1rem;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-height:48px}
+.authform input:focus{outline:2px solid var(--accent-text);outline-offset:1px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.tabs button{background:var(--surface);border:0;padding:12px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--blue);color:var(--on-blue)}
 .btnpair{display:flex;gap:8px;flex-wrap:wrap}
 .howto ol,.steps{margin:6px 0 0;padding-left:22px;line-height:1.5;color:var(--muted)}
 .howto ol b{color:var(--ink)}
@@ -180,7 +187,7 @@ main{display:flex;flex-direction:column;gap:28px;padding-top:26px}
     <div class="meters">
       <span class="meter streak" id="m-streak" title="Dagar i rad"></span>
       <span class="meter" id="m-xp" title="Poäng"></span>
-      <button class="meter sync-btn" type="button" id="sync-btn" title="Synka mellan enheter">Synk</button>
+      <button class="meter sync-btn" type="button" id="sync-btn" title="Konto och synk">Logga in</button>
     </div>
   </header>
   <div class="batten" aria-hidden="true"></div>

@@ -42,7 +42,7 @@ function streak(){
 function mark(id,ok){const r=store.res[id]||{r:0,w:0};if(ok)r.r++;else r.w++;r.l=ok?1:0;r.t=Date.now();store.res[id]=r}
 function last(id){const r=store.res[id];return r?r.l:undefined}
 function merge(a,b){
-  const out={res:Object.assign({},a.res),log:[],areas:a.areas,known:a.known,code:a.code,name:a.name||b.name||"",welcomed:a.welcomed||(b.log||[]).length>0};
+  const out={res:Object.assign({},a.res),log:[],areas:a.areas,known:a.known,code:a.code,migrated:a.migrated,name:a.name||b.name||"",welcomed:a.welcomed||(b.log||[]).length>0};
   for(const id in (b.res||{})){const x=out.res[id],y=b.res[id];if(!x||(y.t||0)>(x.t||0))out.res[id]=y}
   const seen=new Set();
   [].concat(a.log||[],b.log||[]).forEach(l=>{const k=l.t+"|"+l.m;if(!seen.has(k)){seen.add(k);out.log.push(l)}});
@@ -50,23 +50,54 @@ function merge(a,b){
   return out;
 }
 
-/* ---------- sync ---------- */
-let syncState={cls:"",msg:"Inte synkad än"};
-function setSync(cls,msg){syncState={cls,msg};const sb=document.getElementById("sync-btn");if(sb)sb.className="meter sync-btn "+cls;const el=document.getElementById("sync-status");if(el){el.className="status "+cls;el.textContent=msg}}
-async function rpc(fn,body){
-  const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+/* ---------- konto och synk ---------- */
+const AUTH_KEY="polisplugg.auth";
+let sess=null;try{sess=JSON.parse(localStorage.getItem(AUTH_KEY)||"null")}catch(e){}
+function saveSess(x){sess=x;try{if(x)localStorage.setItem(AUTH_KEY,JSON.stringify(x));else localStorage.removeItem(AUTH_KEY)}catch(e){}}
+function sessFrom(r){return {access_token:r.access_token,refresh_token:r.refresh_token,expires_at:r.expires_at||Math.floor(Date.now()/1000)+(r.expires_in||3600),email:(r.user&&r.user.email)||r.email||(sess&&sess.email)||""}}
+function jwtEmail(t){try{return JSON.parse(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).email||""}catch(e){return ""}}
+const authErr={"Invalid login credentials":"Fel e-post eller lösenord.","Email not confirmed":"Bekräfta din e-post först. Kolla inkorgen och skräpposten.","User already registered":"Det finns redan ett konto med den e-posten. Logga in i stället.","Signups not allowed":"Det går inte att skapa konton just nu.","Email rate limit exceeded":"För många mejl på kort tid. Vänta en stund och försök igen.","New password should be different":"Det nya lösenordet måste skilja sig från det gamla."};
+function svErr(m){if(!m)return "Något gick fel. Försök igen.";for(const k in authErr)if(m.indexOf(k)===0)return authErr[k];if(/at least \d+ characters/i.test(m))return "Lösenordet är för kort.";if(/weak|pwned|leaked/i.test(m))return "Lösenordet är för svagt eller har läckt i ett dataintrång. Välj ett annat.";if(/invalid.*email|email.*invalid/i.test(m))return "E-postadressen ser inte rätt ut.";if(/Failed to fetch|NetworkError|Load failed/i.test(m))return "Ingen kontakt med servern. Kolla uppkopplingen.";return m}
+async function authCall(path,body,method,tok){
+  const r=await fetch(SB_URL+"/auth/v1/"+path,{method:method||"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json","Authorization":"Bearer "+(tok||SB_KEY)},body:body?JSON.stringify(body):undefined});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.msg||j.error_description||j.message||("HTTP "+r.status));
+  return j;
+}
+async function token(){
+  if(!sess)return null;
+  if(sess.expires_at-60>Date.now()/1000)return sess.access_token;
+  try{saveSess(sessFrom(await authCall("token?grant_type=refresh_token",{refresh_token:sess.refresh_token})));return sess.access_token}
+  catch(e){if(!/fetch|Network|Load failed/i.test(e.message)){saveSess(null);updateAccountBtn()}return null}
+}
+const redirectTo=()=>location.origin+"/";
+async function signUp(email,password){const j=await authCall("signup?redirect_to="+encodeURIComponent(redirectTo()),{email,password});if(j.access_token){saveSess(sessFrom(j));return "in"}return "confirm"}
+async function signIn(email,password){saveSess(sessFrom(await authCall("token?grant_type=password",{email,password})))}
+async function recover(email){await authCall("recover?redirect_to="+encodeURIComponent(redirectTo()),{email})}
+async function signOut(){const t=sess&&sess.access_token;try{if(t)await authCall("logout",null,"POST",t)}catch(e){}saveSess(null)}
+
+let syncState={cls:"",msg:"Inte inloggad"};
+function updateAccountBtn(){const sb=document.getElementById("sync-btn");if(!sb)return;sb.textContent=sess?"Konto":"Logga in";sb.className="meter sync-btn "+(sess?syncState.cls:"")}
+function setSync(cls,msg){syncState={cls,msg};updateAccountBtn();const el=document.getElementById("sync-status");if(el){el.className="status "+cls;el.textContent=msg}}
+async function rpc(fn,body,tok){
+  const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Authorization":"Bearer "+(tok||SB_KEY),"Content-Type":"application/json"},body:JSON.stringify(body||{})});
   if(!r.ok)throw new Error("HTTP "+r.status);
-  return r.json();
+  const t=await r.text();return t?JSON.parse(t):null;
 }
 let syncing=null;
 function sync(){
+  if(!sess){setSync("","Inte inloggad. Framstegen finns bara på den här enheten.");return Promise.resolve(false)}
   if(syncing)return syncing;
   setSync("","Synkar…");
   syncing=(async()=>{
     try{
-      const remote=await rpc("polisplugg_load",{p_code:store.code});
-      if(remote&&typeof remote==="object"){store=merge(store,remote);save()}
-      await rpc("polisplugg_save",{p_code:store.code,p_data:{res:store.res,log:store.log,name:store.name}});
+      const tok=await token();if(!tok){setSync("err",sess?"Ingen kontakt med servern. Framstegen ligger kvar på enheten.":"Du har loggats ut. Logga in igen.");return false}
+      /* engångsflytt från den gamla synkkoden till kontot */
+      if(store.code&&!store.migrated){try{const old=await rpc("polisplugg_load",{p_code:store.code});if(old&&typeof old==="object")store=merge(store,old)}catch(e){}store.migrated=true}
+      const remote=await rpc("polisplugg_me_load",{},tok);
+      if(remote&&typeof remote==="object"){store=merge(store,remote)}
+      save();
+      await rpc("polisplugg_me_save",{p_data:{res:store.res,log:store.log,name:store.name}},tok);
       const d=new Date();setSync("ok","Synkad "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"));
       meters();return true;
     }catch(e){setSync("err","Ingen kontakt med servern. Framstegen ligger kvar på enheten.");return false}
@@ -74,6 +105,14 @@ function sync(){
   })();
   return syncing;
 }
+/* länkar från mejl (bekräftelse, nytt lösenord) kommer tillbaka med #access_token=… */
+let authLanding=null;
+(function(){
+  if(!location.hash||location.hash.length<2)return;
+  const h=new URLSearchParams(location.hash.slice(1));
+  if(h.get("access_token")){const at=h.get("access_token");saveSess(sessFrom({access_token:at,refresh_token:h.get("refresh_token"),expires_at:+h.get("expires_at")||0,expires_in:+h.get("expires_in")||3600,email:jwtEmail(at)}));authLanding=h.get("type")||"login";history.replaceState(null,"",location.pathname+location.search)}
+  else if(h.get("error_description")||h.get("error")){authLanding="error:"+(h.get("error_description")||h.get("error")).replace(/\+/g," ");history.replaceState(null,"",location.pathname+location.search)}
+})();
 
 /* ---------- helpers ---------- */
 const app=document.getElementById("app");
@@ -125,10 +164,10 @@ function home(){
     <p><b>Plugga ihop med kursen?</b> <span class="muted">Skicka en länk till kurskamraterna. Alla får en egen app med egna framsteg.</span></p>
     <div class="btnpair"><button class="btn primary" type="button" data-act="invite">Bjud in</button>${standalone()?"":`<button class="btn" type="button" data-act="install">Lägg på hemskärmen</button>`}</div>
   </section>
-  <section class="synccard" aria-label="Synk">
-    <p><b>Plugga på flera enheter?</b> <span class="muted">Skriv in din synkkod på datorn och mobilen så följer framstegen med.</span></p>
-    <button class="btn primary" type="button" data-act="syncpage">Synka eller ange kod</button>
-  </section>
+  ${sess?"":`<section class="synccard" aria-label="Konto">
+    <p><b>Skapa ett konto</b> <span class="muted">Då sparas framstegen och följer med mellan mobilen och datorn.</span></p>
+    <button class="btn primary" type="button" data-act="account">Logga in eller skapa konto</button>
+  </section>`}
   <section class="modes" aria-label="Övningar">
     <button class="mode" type="button" data-act="cards"><i>10 kort</i><b>Begreppskort</b><span>Vänd kortet och säg ärligt om du kunde det. ${cnt(all.c)} begrepp.</span></button>
     <button class="mode" type="button" data-act="quiz"><i>8 frågor</i><b>Quiz</b><span>Fyra alternativ och en kort förklaring efter varje svar. ${cnt(all.q)} frågor.</span></button>
@@ -292,32 +331,71 @@ function stats(){
     <div class="list">${recent||`<p class="muted">Inga rundor än. Spela en så dyker den upp här.</p>`}</div>
     <h2>Svårast just nu</h2>
     <div class="list">${hard||`<p class="muted">Inget du senast svarade fel på.</p>`}</div>
-    <h2 id="sync-sec">Synk mellan enheter</h2>
-    <p class="muted">Framstegen sparas på servern under din synkkod. Skriv in samma kod på en annan enhet för att fortsätta där. Koden är din nyckel, så dela den inte.</p>
-    <div class="codebox"><code id="code">${esc(store.code)}</code><button class="btn" type="button" id="copy">Kopiera</button></div>
-    <p class="status ${syncState.cls}" id="sync-status">${esc(syncState.msg)}</p>
-    <div class="btnrow one"><button class="btn primary" type="button" id="sync-now">Synka nu</button></div>
-    <h2>Har du redan en kod?</h2>
-    <form class="codebox" id="link"><input id="code-in" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PLUGG-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Synkkod"><button class="btn" type="submit">Koppla enheten</button></form>
-    <p class="status" id="link-status"></p>
+    <h2>Konto</h2>
+    ${sess?`<p class="muted">Inloggad som <b>${esc(sess.email||"")}</b>. Framstegen sparas på kontot.</p><p class="status ${syncState.cls}" id="sync-status">${esc(syncState.msg)}</p><div class="btnrow"><button class="btn" type="button" data-act="account">Hantera konto</button><button class="btn primary" type="button" id="sync-now">Synka nu</button></div>`:`<p class="muted">Du är inte inloggad, så framstegen finns bara på den här enheten.</p><div class="btnrow one"><button class="btn primary" type="button" data-act="account">Logga in eller skapa konto</button></div>`}
   </div>`;
-  document.getElementById("sync-now").onclick=()=>sync().then(()=>{if(view==="stats")stats()});
-  document.getElementById("copy").onclick=async e=>{
-    try{await navigator.clipboard.writeText(store.code);e.target.textContent="Kopierad"}
-    catch(_){const r=document.createRange();r.selectNodeContents(document.getElementById("code"));const s=getSelection();s.removeAllRanges();s.addRange(r)}
-  };
-  document.getElementById("link").onsubmit=async e=>{
-    e.preventDefault();const st=document.getElementById("link-status");
-    const v=document.getElementById("code-in").value.trim().toUpperCase();
-    if(!/^PLUGG(-[A-Z2-9]{4}){5}$/.test(v)){st.className="status err";st.textContent="Koden ska se ut som PLUGG-XXXX-XXXX-XXXX-XXXX-XXXX.";return}
-    const old=store.code;store.code=v;save();
-    const ok=await sync();
-    if(!ok){store.code=old;save();st.className="status err";st.textContent="Det gick inte att nå servern. Försök igen."}
-    else if(view==="stats")stats();
+  const sn=document.getElementById("sync-now");if(sn)sn.onclick=()=>sync().then(()=>{if(view==="stats")stats()});
+}
+
+function syncpage(){account()}
+
+/* ---------- konto ---------- */
+function account(mode,msg,bad){
+  clear();view="account";meters();window.scrollTo(0,0);
+  const back=`<div class="bar-top"><button class="back" type="button" data-act="home">← Till start</button></div>`;
+  const box=msg?`<div class="fb ${bad?"wrong":"right"}"><b>${bad?"Obs":"Klart"}</b>${esc(msg)}</div>`:"";
+  if(sess&&mode!=="reset"){
+    app.innerHTML=`<div class="stage">${back}<h1>Ditt konto</h1>${box}
+      <p class="muted">Inloggad som <b>${esc(sess.email||"")}</b>. Logga in med samma konto på mobilen och datorn så följer framstegen med.</p>
+      <p class="status ${syncState.cls}" id="sync-status">${esc(syncState.msg)}</p>
+      <div class="btnrow"><button class="btn primary" type="button" id="a-sync">Synka nu</button><button class="btn" type="button" id="a-out">Logga ut</button></div>
+      <h2>Byt lösenord</h2>
+      <form class="authform" id="a-pw"><input type="password" id="a-pw1" autocomplete="new-password" minlength="8" required placeholder="Nytt lösenord, minst 8 tecken" aria-label="Nytt lösenord"><button class="btn" type="submit">Spara lösenord</button></form>
+      <p class="status" id="a-st"></p>
+      <details class="more"><summary>Har du en gammal synkkod?</summary><p class="muted">Före kontona sparades framstegen under en synkkod. Skriv in den så flyttas framstegen till kontot.</p><form class="codebox" id="a-code"><input id="a-code-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PLUGG-XXXX-XXXX-XXXX-XXXX-XXXX" aria-label="Gammal synkkod"><button class="btn" type="submit">Flytta</button></form></details>
+      <p class="note">När du loggar ut rensas framstegen från den här enheten. De finns kvar på kontot.</p></div>`;
+    const st=document.getElementById("a-st");
+    document.getElementById("a-sync").onclick=()=>sync();
+    document.getElementById("a-out").onclick=async()=>{await sync();await signOut();store={res:{},log:[],areas:store.areas,known:store.known,code:"",migrated:true,name:"",welcomed:true};save();setSync("","Inte inloggad");home()};
+    document.getElementById("a-pw").onsubmit=async e=>{e.preventDefault();st.className="status";st.textContent="Sparar…";
+      try{const t=await token();await authCall("user",{password:document.getElementById("a-pw1").value},"PUT",t);st.className="status ok";st.textContent="Lösenordet är bytt.";e.target.reset()}catch(er){st.className="status err";st.textContent=svErr(er.message)}};
+    document.getElementById("a-code").onsubmit=async e=>{e.preventDefault();const v=document.getElementById("a-code-in").value.trim().toUpperCase();
+      if(!/^PLUGG(-[A-Z2-9]{4}){5}$/.test(v)){st.className="status err";st.textContent="Koden ska se ut som PLUGG-XXXX-XXXX-XXXX-XXXX-XXXX.";return}
+      try{const old=await rpc("polisplugg_load",{p_code:v});if(!old){st.className="status err";st.textContent="Hittade inga framsteg under den koden.";return}store=merge(store,old);save();await sync();st.className="status ok";st.textContent="Framstegen är flyttade till kontot."}catch(er){st.className="status err";st.textContent="Det gick inte att nå servern."}};
+    return;
+  }
+  mode=mode||"in";
+  const title={in:"Logga in",up:"Skapa konto",forgot:"Glömt lösenord",reset:"Välj nytt lösenord"}[mode];
+  app.innerHTML=`<div class="stage">${back}<h1>${title}</h1>${box}
+    ${mode==="in"||mode==="up"?`<div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="${mode==="in"}" data-mode="in">Logga in</button><button type="button" role="tab" aria-selected="${mode==="up"}" data-mode="up">Skapa konto</button></div>`:""}
+    <form class="authform" id="af">
+      ${mode!=="reset"?`<label>E-post<input type="email" id="af-email" autocomplete="email" required inputmode="email"></label>`:""}
+      ${mode!=="forgot"?`<label>${mode==="reset"?"Nytt lösenord":"Lösenord"}<input type="password" id="af-pw" autocomplete="${mode==="in"?"current-password":"new-password"}" required minlength="${mode==="in"?1:8}"></label>`:""}
+      ${mode==="up"?`<label>Förnamn (frivilligt)<input id="af-name" maxlength="40" autocomplete="given-name" value="${esc(store.name)}"></label>`:""}
+      <button class="btn primary" type="submit">${{in:"Logga in",up:"Skapa konto",forgot:"Skicka länk",reset:"Spara nytt lösenord"}[mode]}</button>
+    </form>
+    <p class="status" id="af-st"></p>
+    ${mode==="in"?`<button class="link" type="button" data-mode="forgot">Glömt lösenordet?</button>`:""}
+    ${mode==="forgot"?`<button class="link" type="button" data-mode="in">Tillbaka till inloggning</button>`:""}
+    ${mode==="up"?`<p class="note">Du får ett mejl för att bekräfta adressen innan kontot fungerar. Lösenordet ska ha minst 8 tecken. Framstegen du redan har på enheten följer med in i kontot.</p>`:""}
+    ${mode==="in"?`<p class="note">Framstegen du har på enheten slås ihop med kontot när du loggar in.</p>`:""}
+  </div>`;
+  app.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>account(b.dataset.mode));
+  const st=document.getElementById("af-st");
+  document.getElementById("af").onsubmit=async e=>{
+    e.preventDefault();const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;st.className="status";st.textContent="Vänta…";
+    const em=((document.getElementById("af-email")||{}).value||"").trim(),pw=(document.getElementById("af-pw")||{}).value;
+    try{
+      if(mode==="in"){await signIn(em,pw);store.welcomed=true;save();await sync();home();return}
+      if(mode==="up"){const nm=document.getElementById("af-name").value.trim().slice(0,40);if(nm){store.name=nm;save()}
+        const r=await signUp(em,pw);if(r==="in"){store.welcomed=true;save();await sync();home();return}
+        account("in","Vi har skickat ett mejl till "+em+". Klicka på länken i mejlet för att bekräfta adressen, så loggas du in. Hittar du inget mejl, kolla skräpposten.");return}
+      if(mode==="forgot"){await recover(em);account("forgot","Om det finns ett konto för "+em+" har vi skickat en länk där du väljer nytt lösenord.");return}
+      if(mode==="reset"){const t=await token();if(!t)throw new Error("Länken har gått ut. Begär en ny via Glömt lösenordet.");await authCall("user",{password:pw},"PUT",t);store.welcomed=true;save();await sync();account(null,"Ditt nya lösenord är sparat.");return}
+    }catch(er){st.className="status err";st.textContent=svErr(er.message);btn.disabled=false}
   };
 }
 
-function syncpage(){stats();const el=document.getElementById("sync-sec");if(el)el.scrollIntoView({block:"start"});const i=document.getElementById("code-in");if(i)i.focus({preventScroll:true})}
 /* ---------- terminsöversikt ---------- */
 function daysLeft(){const s=new Date(PP_TERM.start+"T00:00:00"),n=new Date();n.setHours(0,0,0,0);return Math.round((s-n)/864e5)}
 function termHead(){const d=daysLeft();return d>1?d+" dagar kvar till kursstart.":d===1?"Kursstart i morgon.":d===0?"Kursstart idag.":"Terminen är igång."}
@@ -368,7 +446,7 @@ function install(){
     ${standalone()?`<div class="fb right"><b>Klart</b>Du kör redan Polisplugg från hemskärmen.</div>`:""}
     <div class="btnrow one"><button class="btn primary" type="button" id="native-install" ${installEvt?"":"hidden"}>Installera nu</button></div>
     ${installSteps()}
-    <p class="note">Framstegen sparas i appen på enheten och på servern under din synkkod. Om du först pluggat i webbläsaren och sedan installerar på iPhone kan appen starta tom. Gå då till Synk och skriv in koden från webbläsaren.</p></div>`;
+    <p class="note">På iPhone är appen på hemskärmen skild från Safari, så du behöver logga in en gång till i appen. Framstegen hämtas från kontot.</p></div>`;
   const b=document.getElementById("native-install");
   b.onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;b.hidden=true};
 }
@@ -380,14 +458,14 @@ function invite(){
   app.innerHTML=`<div class="stage">
     <div class="bar-top"><button class="back" type="button" data-act="home">← Till start</button></div>
     <h1>Bjud in kurskamrater</h1>
-    <p class="muted">Alla som öppnar länken får en egen app med egna framsteg och en egen synkkod. Ingen ser vad någon annan har gjort.</p>
+    <p class="muted">Alla som öppnar länken skapar ett eget konto med egna framsteg. Ingen ser vad någon annan har gjort.</p>
     <form class="codebox" id="name-form"><input id="name-in" maxlength="40" autocomplete="given-name" placeholder="Ditt förnamn (syns i inbjudan)" aria-label="Ditt förnamn" value="${esc(store.name)}"><button class="btn" type="submit">Spara</button></form>
     <div class="codebox"><code id="inv-url">${esc(url)}</code></div>
     <div class="btnrow">${navigator.share?`<button class="btn primary" type="button" id="share">Dela länken</button>`:""}<button class="btn${navigator.share?"":" primary"}" type="button" id="copy-inv">Kopiera länken</button></div>
     <p class="status" id="inv-status"></p>
-    <div class="fb wrong"><b>Dela aldrig din synkkod</b>Synkkoden är din nyckel. Den som har den ser och ändrar dina framsteg. Inbjudningslänken innehåller ingen kod.</div>
+    <p class="muted">Länken loggar inte in någon på ditt konto. Den öppnar bara appen och visar att det är du som bjudit in.</p>
     <h2>Så kommer kompisen igång</h2>
-    <ol class="steps"><li>Öppnar länken.</li><li>Lägger appen på hemskärmen. Instruktionerna visas direkt i appen.</li><li>Börjar plugga. Framstegen sparas automatiskt.</li></ol></div>`;
+    <ol class="steps"><li>Öppnar länken.</li><li>Skapar ett konto med e-post och lösenord och bekräftar via mejlet.</li><li>Lägger appen på hemskärmen. Instruktionerna visas direkt i appen.</li></ol></div>`;
   const st=document.getElementById("inv-status");
   document.getElementById("name-form").onsubmit=e=>{e.preventDefault();store.name=document.getElementById("name-in").value.trim().slice(0,40);save();sync();invite();document.getElementById("inv-status").textContent="Sparat. Länken visar nu ditt namn."};
   const sh=document.getElementById("share");
@@ -403,24 +481,27 @@ function welcome(){
     ${invitedBy?`<span class="eyebrow">${esc(invitedBy)} har bjudit in dig</span>`:`<span class="eyebrow">Polisprogrammet · Malmö universitet · termin 1</span>`}
     <h1>Välkommen till Polisplugg</h1>
     <p class="muted">Gratis pluggapp för första terminen: begreppskort, quiz, typfall och snabbspel för alla fyra delkurserna. Det du svarar fel på kommer tillbaka tills det sitter.</p>
-    <form class="codebox" id="w-name"><input id="w-name-in" maxlength="40" autocomplete="given-name" placeholder="Ditt förnamn (frivilligt)" aria-label="Ditt förnamn"></form>
-    <div class="btnrow one"><button class="btn primary" type="button" id="w-go">Börja plugga</button></div>
+    <div class="btnrow"><button class="btn primary" type="button" id="w-up">Skapa konto</button><button class="btn" type="button" id="w-in">Logga in</button></div>
+    <button class="link" type="button" id="w-go">Testa först utan konto</button>
     ${standalone()?"":`<h2>Lägg den på hemskärmen</h2><p class="muted">Då fungerar den som en vanlig app.</p><div class="btnrow one"><button class="btn" type="button" id="native-install" ${installEvt?"":"hidden"}>Installera nu</button></div>${installSteps()}`}
-    <p class="note">Ingen inloggning. Du får en egen synkkod som sparar framstegen. Har du redan pluggat på en annan enhet? <button class="link" type="button" id="w-code">Ange din kod</button></p></div>`;
-  const done=()=>{store.name=document.getElementById("w-name-in").value.trim().slice(0,40)||store.name;store.welcomed=true;save();sync()};
-  document.getElementById("w-name").onsubmit=e=>{e.preventDefault();done();home()};
+    <p class="note">Med ett konto sparas framstegen och du kan plugga på både mobilen och datorn. Utan konto sparas de bara på den här enheten, och du kan skapa konto senare utan att tappa något.</p></div>`;
+  const done=()=>{store.welcomed=true;save()};
   document.getElementById("w-go").onclick=()=>{done();window.scrollTo(0,0);home()};
-  document.getElementById("w-code").onclick=()=>{done();syncpage()};
+  document.getElementById("w-up").onclick=()=>{done();account("up")};
+  document.getElementById("w-in").onclick=()=>{done();account("in")};
   const b=document.getElementById("native-install");
   if(b)b.onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;b.hidden=true};
 }
-const routes={home,cards,quiz,cases,match,tf,stats,syncpage,term,invite,install,welcome};
+const routes={home,cards,quiz,cases,match,tf,stats,syncpage,term,invite,install,welcome,account};
 app.addEventListener("click",e=>{
   const a=e.target.closest("[data-act]");if(a){if(a.dataset.act!=="syncpage")window.scrollTo(0,0);routes[a.dataset.act]();return}
   const c=e.target.closest("[data-area]");if(c){const k=c.dataset.area,i=store.areas.indexOf(k);if(i>=0)store.areas.splice(i,1);else store.areas.push(k);save();home()}
 });
 document.getElementById("home-btn").onclick=home;
-document.getElementById("sync-btn").onclick=syncpage;
-if(store.welcomed)home();else welcome();
+document.getElementById("sync-btn").onclick=()=>account();updateAccountBtn();
+if(authLanding==="recovery")account("reset");
+else if(authLanding&&authLanding.indexOf("error:")===0){store.welcomed=true;save();account(sess?null:"in",/expired|invalid/i.test(authLanding)?"Länken har gått ut eller redan använts. Logga in, eller begär en ny länk via Glömt lösenordet.":"Inloggningen via länken misslyckades: "+authLanding.slice(6),true)}
+else if(authLanding){store.welcomed=true;save();home()}
+else if(store.welcomed)home();else welcome();
 sync().then(()=>{if(view==="home")home();else if(view==="stats")stats()});
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("/sw.js").catch(()=>{});
